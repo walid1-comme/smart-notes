@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Notes by Walid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#111315);--pan:light-dark(#fff,#1b1e21);--sub:light-dark(#eef1f3,#24282c);--ink:light-dark(#0b0d0f,#eef1f3);--mut:light-dark(#525c66,#9da7b0);--ln:light-dark(#c4cbd1,#30363b);--red:light-dark(#d81f14,#ff5a4f);--act:light-dark(#1d4ed8,#7fa5ff);--win:light-dark(#0b7a48,#3fcf8e);--q:light-dark(#8a5300,#f2b54a);--tech:light-dark(#00707f,#45c8d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;margin:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--ln);background:var(--pan);font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.pri{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+body.priv .pii{filter:blur(5px)}body.priv .pii:hover{filter:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<style>
+.shell{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(16px,2vw);background:#0b0d0f;color:#eef1f3}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font-size:22px;display:flex;align-items:baseline;gap:8px}
+.brand h1 small{font:500 14px Inter,sans-serif;color:#ff5a4f;letter-spacing:0}
+.brand span{color:#9da7b0;font-size:13px}
+.seg{display:inline-flex;border:1px solid #3a4046;border-radius:10px;padding:3px;gap:2px}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:transparent;font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#eef1f3;color:#0b0d0f;font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.top .btn{background:transparent;border-color:#3a4046;color:#eef1f3}
+.top .btn:hover{border-color:#eef1f3}
+.top .btn[aria-pressed=true]{background:#eef1f3;color:#0b0d0f}
+.top .wrapb{background:#e8251a;border-color:#e8251a;color:#fff;font-weight:600}
+kbd{font:12px Inter,sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.7;margin-left:6px}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#eef1f3"/><path d="M6 21h5v-6h5v9h5v-13h4v10h3" fill="none" stroke="#0b0d0f" stroke-width="2.6" stroke-linejoin="round"/><circle cx="27" cy="8" r="3.2" fill="#e8251a"/></svg>
+    <div><h1>Smart Notes <small>by Walid</small></h1><span data-t="tagline">The call cockpit for account managers</span></div>
+  </div>
+  <div class="seg" id="roles" data-ta="roleAria" aria-label="Role for this call">
+    <button data-r="am" data-t="r_am">Account Manager</button><button data-r="tam" data-t="r_tam">Technical AM</button><button data-r="itam" data-t="r_itam">IT Account Manager</button>
+  </div>
+  <div class="seg" id="ui" aria-label="Language / Langue"><button data-ui="en">EN</button><button data-ui="fr">FR</button></div>
+  <div class="tools">
+    <button class="btn" id="kBtn"><span data-t="commands">Commands</span><kbd>Ctrl K</kbd></button>
+    <button class="btn" id="privBtn" aria-pressed="false" data-t="privacy">Privacy blur</button>
+    <button class="btn wrapb" id="wrapBtn" data-t="wrapUp">Wrap up call</button>
+  </div>
+</header>
+
+<main class="app">
+<style>
+.app{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;gap:12px;padding:12px;min-height:0}
+.pane{background:var(--pan);border:1px solid var(--ln);border-radius:14px}
+.rail{display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto}
+.rh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rh h2{font-size:17px}
+#calls{display:flex;flex-direction:column;gap:8px}
+.call{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"d n t" ". c r" ". x x" ". h h";gap:1px 8px;text-align:left;padding:10px 12px;border:1px solid var(--ln);border-radius:11px;background:var(--pan);width:100%}
+.call:hover{border-color:var(--mut)}
+.call.on{border:2px solid var(--ink);padding:9px 11px;background:var(--sub)}
+.dot{grid-area:d;width:9px;height:9px;border-radius:50%;background:var(--mut);align-self:center}
+.st-live .dot{background:var(--red);animation:pulse 1.6s ease-out infinite}
+.st-hold .dot{background:var(--q)}.st-done .dot{background:var(--win)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 55%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+.cn{grid-area:n;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc{grid-area:c;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct{grid-area:t;font-size:13px}
+.cr{grid-area:r;font-size:13px;color:var(--mut)}
+.nx{grid-area:x;font-size:13px;color:var(--act);font-weight:600}
+.hb{grid-area:h;height:4px;background:var(--ln);border-radius:2px;overflow:hidden;margin-top:7px}
+.hb i{display:block;height:100%;background:var(--ink)}
+.rfoot{margin-top:auto;font-size:13px;color:var(--mut);display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--ln)}
+.sig{display:grid;gap:2px;padding-top:8px;border-top:1px solid var(--ln);color:var(--ink)}
+.sig b{font-weight:600}
+.sig a{color:var(--mut)}
+.rfoot button{border:0;background:none;padding:0;text-decoration:underline;color:var(--ink);font-size:13px}
+</style>
+  <aside class="pane rail">
+    <div class="rh"><h2 data-t="calls">Calls</h2><button class="btn" id="newBtn" data-t="newCall">New call</button></div>
+    <div id="calls"></div>
+    <div class="rfoot">
+      <span id="sampleNote"><span data-t="sample">Sample calls with made-up clients.</span> <button id="clearSample" data-t="clearThem">Clear them</button></span>
+      <span data-t="local">Notes stay in this browser. Nothing is sent anywhere.</span>
+      <span><button id="bkCopy" data-t="bkCopy">Copy a backup</button> · <button id="bkOpen" data-t="bkRestore">Restore</button></span>
+      <span id="saved"></span>
+      <span class="sig"><b>Smart Notes by Walid Tadlaoui</b><a href="https://github.com/walid1-comme/smart-notes">View the project on GitHub</a></span>
+    </div>
+  </aside>
+
+  <section class="pane desk">
+<style>
+.desk{display:flex;flex-direction:column;overflow:hidden}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.3fr) auto;gap:10px 12px;padding:14px 16px 12px;border-bottom:1px solid var(--ln);align-items:end}
+.f label{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
+.f input{width:100%;min-height:40px;font-size:16px;border:0;border-bottom:1.5px solid var(--ln);background:transparent;padding:4px 0;border-radius:0}
+.f input:focus{outline:none;border-bottom-color:var(--ink)}
+.clock{display:flex;align-items:center;gap:10px}
+.clock b{font:600 34px/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
+.ribbon{display:grid;grid-template-columns:minmax(0,1fr) 132px;border-bottom:1px solid var(--ln)}
+.fig{position:relative;min-height:150px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.hl{display:flex;flex-direction:column;justify-content:center;padding:0 16px;border-left:1px solid var(--ln)}
+.hl b{font:600 46px/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em}
+.hl span{font-size:13px;color:var(--mut)}
+.hl em{font-style:normal;font-weight:600;font-size:14px}
+.feed{flex:1;overflow:auto;list-style:none;margin:0;padding:4px 16px}
+.ln{display:grid;grid-template-columns:52px 96px minmax(0,1fr) 34px;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--sub)}
+.ln.flash{background:color-mix(in srgb,var(--q) 16%,transparent)}
+.lt{color:var(--mut);font-size:13px}
+.tg{justify-self:start;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid currentColor;background:color-mix(in srgb,currentColor 9%,transparent);color:var(--mut)}
+.t-act .tg{color:var(--act)}.t-risk .tg{color:var(--red)}.t-win .tg{color:var(--win)}.t-q .tg{color:var(--q)}.t-tech .tg{color:var(--tech)}
+.lx{overflow-wrap:anywhere;cursor:text;border-radius:4px}
+.lx:hover{background:var(--sub)}
+.lx[contenteditable]{outline:1.5px solid var(--act);padding:0 4px;background:var(--sub)}
+.lx b{font-weight:600;background:var(--sub);border-radius:4px;padding:0 3px}
+.del{border:0;background:none;color:var(--mut);font-size:20px;line-height:1;min-height:32px;opacity:.5}
+.del:hover{opacity:1;color:var(--red)}
+.empty{color:var(--mut);padding:28px 0}
+.cmp{padding:10px 16px 14px;border-top:1px solid var(--ln);background:var(--pan)}
+.qt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.qt button{min-height:34px;border-radius:999px;border:1px solid var(--ln);background:var(--pan);padding:0 12px;font-size:13px;font-weight:500}
+.qt button[aria-pressed=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.inr{display:flex;gap:8px}
+.inr input{flex:1;min-height:50px;font-size:16px;border:1.5px solid var(--ink);border-radius:11px;padding:0 14px;background:var(--pan)}
+.inr .btn{min-height:50px}
+#pv{font-size:13px;color:var(--mut);min-height:22px;margin-top:6px}
+#pv b{color:var(--ink);font-weight:600}
+.quick{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:6px;align-items:center;scrollbar-width:thin}
+.quick>*{flex:none;white-space:nowrap}
+.quick span{font-size:13px;color:var(--mut)}
+.quick button{min-height:32px;border:1px dashed var(--ln);background:transparent;border-radius:8px;padding:0 10px;font-size:13px;color:var(--mut)}
+.quick button:hover{border-color:var(--ink);color:var(--ink)}
+</style>
+    <div class="ch">
+      <div class="f"><label for="fClient" data-t="contact">Contact</label><input id="fClient" class="pii" autocomplete="off" data-tp="phName" placeholder="Name"></div>
+      <div class="f"><label for="fCompany" data-t="company">Company</label><input id="fCompany" autocomplete="off" data-tp="company" placeholder="Company"></div>
+      <div class="f"><label for="fRef" data-t="ref">Case or ticket</label><input id="fRef" autocomplete="off" data-tp="phRef" placeholder="Reference"></div>
+      <div class="f"><label for="fEmail" data-t="email">Email</label><input id="fEmail" class="pii" autocomplete="off" data-tp="email" placeholder="Email"></div>
+      <div class="clock"><b class="num" id="tBig">00:00</b><button class="btn" id="pauseBtn">Pause</button></div>
+    </div>
+    <div class="ribbon">
+      <div class="fig" id="fig"><svg id="rib" role="img" aria-label="Call health over time"></svg></div>
+      <div class="hl"><span data-t="health">Call health</span><b class="num" id="hVal">70</b><em id="hWord"></em></div>
+    </div>
+    <ol class="feed" id="feed"></ol>
+    <form class="cmp" id="cmp" autocomplete="off">
+      <div class="qt" id="qt" data-ta="tagAria" aria-label="Tag for the next line">
+        <button type="button" data-f="" aria-pressed="true" data-t="auto">Auto</button><button type="button" data-f="act" data-t="tag_act">Action</button><button type="button" data-f="risk" data-t="tag_risk">Risk</button><button type="button" data-f="win" data-t="tag_win">Win</button><button type="button" data-f="q" data-t="tag_q">Question</button><button type="button" data-f="tech" data-t="tag_tech">Tech</button>
+      </div>
+      <div class="inr"><input id="inp" data-ta="inpAria" aria-label="New note line" data-tp="placeholder" placeholder="Type what you hear, press Enter to stamp it"><button class="btn pri" data-t="stamp">Stamp</button></div>
+      <div id="pv"></div>
+      <div class="quick" id="quick"></div>
+    </form>
+  </section>
+
+  <aside class="intel">
+<style>
+.intel{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.card{padding:14px 16px}
+.card h3{font-size:16px;margin-bottom:8px}
+.cvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cvh b{font:600 26px/1 "Inter Tight",Inter,sans-serif}
+.segs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:4px 0 12px}
+.segs i{height:9px;border-radius:2px;background:var(--sub);border:1px solid var(--ln)}
+.segs i.ok{background:var(--win);border-color:var(--win)}
+.ask{background:var(--sub);border-radius:11px;padding:10px 12px;margin-bottom:10px}
+.ask span{font-size:13px;color:var(--mut)}
+.ask p{margin:2px 0 8px;font-size:16px;font-weight:500}
+.ask .row{display:flex;gap:6px;flex-wrap:wrap}
+.ask .btn{min-height:34px;font-size:13px}
+.cv{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:13px}
+.cv li{display:flex;gap:6px;align-items:center}
+.cv li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mut)}
+.cv li.ok{color:var(--mut)}.cv li.ok::before{background:var(--win);border-color:var(--win)}
+.acts,.rl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.acts label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;cursor:pointer;align-items:start}
+.acts input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--act)}
+.acts .dn{text-decoration:line-through;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.gh{font-size:13px;color:var(--mut)}
+.chip{min-height:32px;border:1px solid var(--ln);background:var(--sub);border-radius:8px;padding:3px 9px;font-size:13px;text-align:left}
+.chip:hover{border-color:var(--ink)}
+.dchip{color:var(--act);font-weight:600;font-size:13px;border:1px solid;border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.rl li{font-size:14px;border-left:2px solid var(--red);padding-left:8px}
+#wins li{border-left-color:var(--win)}
+.rl .num{color:var(--mut);font-size:13px;margin-right:4px}
+.mt{color:var(--mut);font-size:14px}
+#sIn{width:100%;min-height:44px;font-size:16px;border:1px solid var(--ln);border-radius:10px;padding:0 12px;background:var(--pan);margin:4px 0 10px}
+.card .seg,.sheet .seg{border-color:var(--ln)}
+.card .seg button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+.spell{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.sp{border:1px solid var(--ln);border-radius:9px;padding:5px 8px;display:grid}
+.sp b{font:600 20px/1.1 "Inter Tight",Inter,sans-serif}
+.sp i{font-style:normal;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.sp.gap{border-style:dashed}
+.pit{font-size:14px;margin:10px 0 0;color:var(--q);font-weight:500}
+.pit:empty{display:none}
+</style>
+    <section class="pane card">
+      <div class="cvh"><h3 data-t="coverage">Call coverage</h3><b class="num" id="covN">0/8</b></div>
+      <div class="segs" id="segs"></div>
+      <div class="ask" id="ask"></div>
+      <ul class="cv" id="cv"></ul>
+    </section>
+    <section class="pane card"><h3><span data-t="actions">Actions</span> <span class="mt" id="actN"></span></h3><ul class="acts" id="acts"></ul></section>
+    <section class="pane card"><h3 data-t="picked">Picked up from your notes</h3><div id="ents"></div></section>
+    <section class="pane card rw"><div><h3 data-t="risks">Risks</h3><ul class="rl" id="risks"></ul></div><div><h3 data-t="wins">Wins</h3><ul class="rl" id="wins"></ul></div></section>
+    <section class="pane card">
+      <div class="cvh"><h3 data-t="spell">Spell it back</h3><div class="seg" id="sl"><button data-sl="en">NATO</button><button data-sl="fr">Français</button></div></div>
+      <input id="sIn" class="pii" data-ta="spellAria" aria-label="Name or email to spell" value="Léa Fontaine">
+      <div class="spell" id="sOut"></div>
+      <p class="pit" id="sPit"></p>
+    </section>
+  </aside>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:grid;place-items:start center;padding:5vh 16px;z-index:10;overflow:auto}
+.ov[hidden]{display:none}
+.sheet{width:min(1240px,100%);background:var(--pan);border-radius:16px;padding:18px 20px;border:1px solid var(--ln)}
+.shh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.shh h2{font-size:26px;margin-right:auto}
+.shh .lbl{font-size:13px;color:var(--mut)}
+.wc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.wc label{font-weight:600;display:block;margin-bottom:4px}
+.wc textarea,#bkTxt{width:100%;min-height:330px;font-size:14px;line-height:1.55;border:1px solid var(--ln);border-radius:10px;padding:12px;background:var(--sub);resize:vertical}
+.wc .btn{margin-top:8px}
+.shf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+.pal{width:min(600px,100%);background:var(--pan);border-radius:14px;border:1px solid var(--ln);overflow:hidden}
+.pal input{width:100%;min-height:56px;border:0;border-bottom:1px solid var(--ln);padding:0 18px;font-size:17px;background:transparent}
+.pal input:focus{outline:none}
+.pal ul{list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto}
+.pal li{padding:10px 12px;border-radius:8px;cursor:pointer}
+.pal li small{display:block;color:var(--mut);font-size:13px}
+.pal li.on{background:var(--sub)}
+.palf{margin:0;padding:10px 18px;border-top:1px solid var(--ln);font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0b0d0f;color:#eef1f3;border-radius:11px;padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:20;font-size:14px;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toast button{background:none;border:1px solid #3a4046;color:#eef1f3;border-radius:7px;min-height:32px;padding:0 10px}
+@media(max-width:1180px){.app{grid-template-columns:220px minmax(0,1fr) 300px}}
+@media(max-width:980px){
+.shell{display:block;height:auto}.app{display:flex;flex-direction:column}
+.rail{overflow:visible}#calls{flex-direction:row;overflow-x:auto;padding-bottom:4px}.call{min-width:210px}
+.desk{overflow:visible}.feed{overflow:visible}.cmp{position:sticky;bottom:0;border-radius:0 0 14px 14px;z-index:2}
+.intel{overflow:visible}.ch{grid-template-columns:repeat(2,minmax(0,1fr))}.clock{grid-column:1/-1}
+.wc{grid-template-columns:minmax(0,1fr)}.wc textarea{min-height:220px}}
+@media(max-width:600px){.app{padding:8px}.ln{grid-template-columns:44px minmax(0,1fr) 30px}.ln .tg{grid-column:2;grid-row:1}.ln .lx{grid-column:2}.ln .del{grid-column:3;grid-row:1}.ribbon{grid-template-columns:minmax(0,1fr) 100px}.hl b{font-size:36px}.rw{grid-template-columns:minmax(0,1fr)}.qt button{padding:0 10px}.brand span{display:none}.seg button{padding:0 9px;font-size:13px}#roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#roles button{white-space:normal;line-height:1.2;padding:4px 6px}.quick{display:none}}
+</style>
+<div class="ov" id="wrap" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wT">
+    <div class="shh"><h2 id="wT" data-t="wrapT">Wrap-up</h2>
+      <span class="lbl" data-t="outLang">Written in</span><div class="seg" id="lang"><button data-l="en">English</button><button data-l="fr">Français</button></div>
+      <span class="lbl" data-t="tone">Tone</span><div class="seg" id="tone"><button data-tone="formal" data-t="formal">Formal</button><button data-tone="friendly" data-t="friendly">Friendly</button></div>
+      <button class="btn" data-close data-t="close">Close</button></div>
+    <div class="wc">
+      <div><label for="wNote" data-t="crm">CRM note</label><textarea id="wNote"></textarea><button class="btn" data-copy="wNote" data-t="copyCrm">Copy CRM note</button></div>
+      <div><label for="wMail" data-t="mail">Follow-up email</label><textarea id="wMail"></textarea><button class="btn" data-copy="wMail" data-t="copyMail">Copy email</button></div>
+      <div><label for="wHand" data-t="hand">Handoff to a colleague</label><textarea id="wHand"></textarea><button class="btn" data-copy="wHand" data-t="copyHand">Copy handoff</button></div>
+    </div>
+    <div class="shf"><span class="mt" id="wMeta"></span><div class="tools"><button class="btn" id="mdBtn" data-t="md">Copy whole call as Markdown</button><button class="btn pri" id="doneBtn" data-t="markDone">Mark call done</button></div></div>
+  </div>
+</div>
+<div class="ov" id="bk" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bkT" style="width:min(640px,100%)">
+    <div class="shh"><h2 id="bkT" data-t="bkTitle">Restore a backup</h2><button class="btn" data-close data-t="close">Close</button></div>
+    <p class="mt" data-t="bkHelp">Paste the backup text you copied earlier. It replaces the calls in this browser.</p>
+    <textarea id="bkTxt" style="min-height:200px" aria-label="Backup"></textarea>
+    <div class="shf"><span class="mt" id="bkErr"></span><button class="btn pri" id="bkGo" data-t="bkRestore">Restore</button></div>
+  </div>
+</div>
+<div class="ov" id="palOv" hidden><div class="pal" role="dialog" aria-modal="true" aria-label="Commands"><input id="palIn" data-tp="palPh" placeholder="Search calls, notes and commands"><ul id="palList"></ul><p class="palf" data-t="keys">Alt+1 to 6 picks a tag. Alt+N new call, Alt+P pause, Alt+W wrap-up. Click a line to edit it.</p></div></div>
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo" hidden data-t="undo">Undo</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[’`]/g,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const KEY='smartnotes.v2';
+const T={
+en:{tagline:'The call cockpit for account managers',roleAria:'Role for this call',r_am:'Account Manager',r_tam:'Technical AM',r_itam:'IT Account Manager',commands:'Commands',privacy:'Privacy blur',wrapUp:'Wrap up call',calls:'Calls',newCall:'New call',sample:'Sample calls with made-up clients.',clearThem:'Clear them',local:'Notes stay in this browser. Nothing is sent anywhere.',bkCopy:'Copy a backup',bkRestore:'Restore',contact:'Contact',company:'Company',ref:'Case or ticket',email:'Email',phName:'Name',phRef:'Reference',health:'Call health',auto:'Auto',tag_note:'Note',tag_act:'Action',tag_risk:'Risk',tag_win:'Win',tag_q:'Question',tag_tech:'Tech',tagAria:'Tag for the next line',inpAria:'New note line',placeholder:'Type what you hear, press Enter to stamp it. Try /todo, /risk, /win',stamp:'Stamp',coverage:'Call coverage',actions:'Actions',picked:'Picked up from your notes',risks:'Risks',wins:'Wins',spell:'Spell it back',spellAria:'Name or email to spell',wrapT:'Wrap-up',outLang:'Written in',tone:'Tone',formal:'Formal',friendly:'Friendly',close:'Close',crm:'CRM note',mail:'Follow-up email',hand:'Handoff to a colleague',copyCrm:'Copy CRM note',copyMail:'Copy email',copyHand:'Copy handoff',md:'Copy whole call as Markdown',markDone:'Mark call done',bkTitle:'Restore a backup',bkHelp:'Paste the backup text you copied earlier. It replaces the calls in this browser.',palPh:'Search calls, notes and commands',keys:'Alt+1 to 6 picks a tag. Alt+N new call, Alt+P pause, Alt+W wrap-up. Click a line to edit it.',undo:'Undo',
+pause:'Pause',resume:'Resume',reopen:'Reopen',strong:'Strong',steady:'Steady',atRisk:'At risk',strongL:'strong',riskL:'at risk',newContact:'New contact',noCompany:'No company yet',next:'Next',pv0:'Each line gets the call time, a tag and its details picked out for you.',pvWill:'Will stamp at',pvAs:'as',pvFound:'found',empty:'No lines yet. Type what the client says and press Enter: every line is stamped on the call clock.',editHint:'Click to edit',changeTag:'Change tag',delLine:'Delete line',askNext:'Ask next',another:'Another question',copy:'Copy',allCov:'All covered',allCovP:'Every point for this role came up. Time to wrap up.',of:'of',doneW:'done',actEmpty:'Lines like "I will send…" or /todo land here.',entEmpty:'Emails, phone numbers, references, amounts, versions and dates show up here as you type. Click one to copy it.',none:'None yet',quick:'Quick lines',pit:'Check the spelling: ',space:'space',
+e_Email:'Email',e_Phone:'Phone',e_Reference:'Reference',e_Amount:'Amount',e_Version:'Version',e_Endpoint:'Endpoint',e_Dates:'Dates',copied:'copied',copyBlocked:'Copy is blocked here. Select the text and press Ctrl+C',lineDel:'Line deleted',callDel:'Call deleted',sampleCleared:'Sample calls cleared',callDone:'Call marked done',savedAt:'Saved on this device at',notSaved:'Not saved: this browser blocks storage',backup:'Backup',restored:'Backup restored',bkBad:'This does not look like a Smart Notes backup.',
+c_new:'New call',c_wrap:'Wrap up this call',c_pause:'Pause the call timer',c_resume:'Resume the call timer',c_priv:'Toggle privacy blur',c_md:'Copy this call as Markdown',c_role:'Switch role to',c_open:'Open call',c_del:'Delete this call',c_clear:'Clear sample calls',c_lang:'Passer en français',c_bk:'Copy a backup of all calls',c_rs:'Restore a backup',c_hit:'Note in',noMatch:'No match',meta:(l,a,c,n)=>`${l} lines, ${a} actions, coverage ${c}/${n}. Edit freely before copying.`,question:'Question'},
+fr:{tagline:'Le cockpit d’appel des account managers',roleAria:'Rôle pour cet appel',r_am:'Account Manager',r_tam:'AM technique',r_itam:'AM IT',commands:'Commandes',privacy:'Flou confidentialité',wrapUp:'Clôturer l’appel',calls:'Appels',newCall:'Nouvel appel',sample:'Appels d’exemple avec des clients fictifs.',clearThem:'Les effacer',local:'Les notes restent dans ce navigateur. Rien n’est envoyé.',bkCopy:'Copier une sauvegarde',bkRestore:'Restaurer',contact:'Contact',company:'Société',ref:'Dossier',email:'E-mail',phName:'Nom',phRef:'Référence',health:'Santé de l’appel',auto:'Auto',tag_note:'Note',tag_act:'Action',tag_risk:'Risque',tag_win:'Accord',tag_q:'Question',tag_tech:'Tech',tagAria:'Étiquette de la prochaine ligne',inpAria:'Nouvelle ligne de note',placeholder:'Notez ce que vous entendez, Entrée pour horodater. Essayez /afaire, /risque, /accord',stamp:'Noter',coverage:'Couverture de l’appel',actions:'Actions',picked:'Repéré dans vos notes',risks:'Risques',wins:'Accords',spell:'Épeler',spellAria:'Nom ou e-mail à épeler',wrapT:'Clôture',outLang:'Rédigé en',tone:'Ton',formal:'Formel',friendly:'Cordial',close:'Fermer',crm:'Note CRM',mail:'E-mail de suivi',hand:'Passation à un collègue',copyCrm:'Copier la note CRM',copyMail:'Copier l’e-mail',copyHand:'Copier la passation',md:'Copier tout l’appel en Markdown',markDone:'Marquer comme terminé',bkTitle:'Restaurer une sauvegarde',bkHelp:'Collez le texte de sauvegarde copié plus tôt. Il remplace les appels de ce navigateur.',palPh:'Chercher appels, notes et commandes',keys:'Alt+1 à 6 choisit l’étiquette. Alt+N nouvel appel, Alt+P pause, Alt+W clôture. Cliquez sur une ligne pour la modifier.',undo:'Annuler',
+pause:'Pause',resume:'Reprendre',reopen:'Rouvrir',strong:'Solide',steady:'Stable',atRisk:'À risque',strongL:'solide',riskL:'à risque',newContact:'Nouveau contact',noCompany:'Pas encore de société',next:'Prochain',pv0:'Chaque ligne reçoit l’heure de l’appel, une étiquette et ses détails repérés.',pvWill:'Sera notée à',pvAs:'comme',pvFound:'repéré',empty:'Aucune ligne pour l’instant. Notez ce que dit le client et appuyez sur Entrée : chaque ligne est horodatée sur l’horloge de l’appel.',editHint:'Cliquer pour modifier',changeTag:'Changer l’étiquette',delLine:'Supprimer la ligne',askNext:'À demander',another:'Autre question',copy:'Copier',allCov:'Tout est couvert',allCovP:'Tous les points de ce rôle ont été abordés. Vous pouvez clôturer.',of:'sur',doneW:'faites',actEmpty:'Les lignes comme « je vais envoyer… » ou /afaire arrivent ici.',entEmpty:'E-mails, téléphones, références, montants, versions et dates apparaissent ici pendant la saisie. Cliquez pour copier.',none:'Aucun pour l’instant',quick:'Lignes rapides',pit:'Vérifiez l’orthographe : ',space:'espace',
+e_Email:'E-mail',e_Phone:'Téléphone',e_Reference:'Référence',e_Amount:'Montant',e_Version:'Version',e_Endpoint:'Endpoint',e_Dates:'Dates',copied:'copié',copyBlocked:'Copie bloquée ici. Sélectionnez le texte et faites Ctrl+C',lineDel:'Ligne supprimée',callDel:'Appel supprimé',sampleCleared:'Appels d’exemple effacés',callDone:'Appel marqué comme terminé',savedAt:'Enregistré sur cet appareil à',notSaved:'Non enregistré : ce navigateur bloque le stockage',backup:'Sauvegarde',restored:'Sauvegarde restaurée',bkBad:'Ce texte ne ressemble pas à une sauvegarde Smart Notes.',
+c_new:'Nouvel appel',c_wrap:'Clôturer cet appel',c_pause:'Mettre le chrono en pause',c_resume:'Reprendre le chrono',c_priv:'Activer ou couper le flou',c_md:'Copier cet appel en Markdown',c_role:'Passer au rôle',c_open:'Ouvrir l’appel',c_del:'Supprimer cet appel',c_clear:'Effacer les appels d’exemple',c_lang:'Switch to English',c_bk:'Copier une sauvegarde de tous les appels',c_rs:'Restaurer une sauvegarde',c_hit:'Note dans',noMatch:'Aucun résultat',meta:(l,a,c,n)=>`${l} lignes, ${a} actions, couverture ${c}/${n}. Modifiez librement avant de copier.`,question:'Question'}};
+const t=k=>T[S.ui]?.[k]??T.en[k]??k;
+const ROLES={
+am:{n:{en:'Account Manager',fr:'Account Manager'},s:'AM',quick:{en:['Asked for a new quote','Wants to review pricing','/todo Send the quote by Friday','/todo Book a follow-up call next week'],fr:['Demande un nouveau devis','Souhaite revoir les tarifs','/afaire Envoyer le devis vendredi','/afaire Planifier un rappel la semaine prochaine']},cov:[
+['Goals','Objectifs',/goal|priorit|objective|target|objectif/,'What does success look like for you this quarter?','À quoi ressemble la réussite pour vous ce trimestre ?'],
+['Decision makers','Décideurs',/decision|ceo|cfo|\bdaf\b|director|directeur|directrice|head of|approv|sign off|valid/,'Who else needs to be involved in the decision?','Qui d’autre doit participer à la décision ?'],
+['Budget','Budget',/budget|price|pricing|\bcost|discount|\bprix|tarif|\bcout|remise|€|\$|\beur\b/,'Is there a budget range we should work within?','Y a-t-il une fourchette de budget à respecter ?'],
+['Timeline','Délais',/deadline|timeline|\bdue\b|by (mon|tue|wed|thu|fri|end)|\bq[1-4]\b|next month|end of month|renewal date|echeance|delai|fin du mois|mois prochain|trimestre/,'When do you need this in place?','Pour quand en avez-vous besoin ?'],
+['Current usage','Utilisation actuelle',/usage|volume|\bcards?\b|\busers?\b|seats?|vehicles?|vehicules?|fleet|flotte|\bcartes?\b|utilisateurs?/,'How many users or vehicles are on the account today?','Combien d’utilisateurs ou de véhicules sont sur le compte aujourd’hui ?'],
+['Pain points','Difficultés',/issue|problem|pain|frustrat|slow|complain|difficult|probleme|souci|\blent|plainte|mecontent|retard/,'What slows your team down most today?','Qu’est-ce qui ralentit le plus votre équipe aujourd’hui ?'],
+['Competition','Concurrence',/competitor|alternative|other provider|switch|concurren|autre fournisseur/,'Are you comparing other providers right now?','Comparez-vous d’autres fournisseurs en ce moment ?'],
+['Next step','Prochaine étape',/next step|follow.?up|meeting|call back|\bdemo\b|prochaine etape|rendez-vous|\brdv\b|rappel|relance/,'Can we agree a next step and a date now?','Pouvons-nous fixer une prochaine étape et une date maintenant ?']]},
+tam:{n:{en:'Technical Account Manager',fr:'Account Manager technique'},s:'TAM',quick:{en:['Started after the last update','Production impact, users blocked','/todo Collect logs and the request ID','/todo Send a status update tomorrow'],fr:['A commencé après la dernière mise à jour','Impact en production, utilisateurs bloqués','/afaire Récupérer les logs et l’ID de requête','/afaire Envoyer un point demain']},cov:[
+['Severity and impact','Gravité et impact',/\bsev|\bp[12]\b|critical|critique|impact|outage|panne|blocked|bloque|affected|touche/,'How many users are affected, and is anything fully blocked?','Combien d’utilisateurs sont touchés, et quelque chose est-il totalement bloqué ?'],
+['Environment','Environnement',/prod|staging|recette|version|\bv\d|browser|navigateur|android|ios|windows|endpoint/,'Which environment and version is this on?','Sur quel environnement et quelle version ?'],
+['Steps to reproduce','Étapes pour reproduire',/repro|steps|etapes|every time|a chaque fois|intermittent|when (we|they|i) /,'Can you walk me through the exact steps before it fails?','Pouvez-vous me décrire les étapes exactes avant l’erreur ?'],
+['Error details','Détails de l’erreur',/error|erreur|\blogs?\b|exception|\b[45]\d\d\b|timeout|request id|id de requete/,'Do you have the exact error message or a request ID?','Avez-vous le message d’erreur exact ou un ID de requête ?'],
+['Workaround','Contournement',/workaround|contournement|temporar|meanwhile|en attendant|manual/,'Is anything working for now as a workaround?','Y a-t-il une solution de contournement en attendant ?'],
+['Owner and escalation','Responsable et escalade',/escalat|escalad|owner|responsable|engineering|\bl[23]\b|jira/,'Who owns this on your side, and who should get updates?','Qui est responsable chez vous, et qui doit recevoir les mises à jour ?'],
+['Update cadence','Fréquence des points',/\beta\b|update|mise a jour|\bpoint\b|every \d|toutes les \d|by (today|tomorrow|eod)/,'How often do you want updates until it is fixed?','À quelle fréquence souhaitez-vous un point jusqu’à la résolution ?'],
+['Root cause','Cause racine',/root cause|cause racine|\brca\b|caused by|because of|a cause de|post.?mortem/,'Did anything change on your side before it started?','Quelque chose a-t-il changé de votre côté avant le début du problème ?']]},
+itam:{n:{en:'IT Account Manager',fr:'Account Manager IT'},s:'IT AM',quick:{en:['Asked about licence count before renewal','Needs SSO and MFA for the audit','/todo Share the renewal proposal','/todo Check the seat usage report'],fr:['Question sur le nombre de licences avant renouvellement','Besoin du SSO et du MFA pour l’audit','/afaire Envoyer la proposition de renouvellement','/afaire Vérifier le rapport d’utilisation des licences']},cov:[
+['Licences and seats','Licences et postes',/licen[cs]e|seats?|subscription|abonnement/,'How many seats are active versus purchased?','Combien de licences sont actives par rapport aux licences achetées ?'],
+['Contract and renewal','Contrat et renouvellement',/renew|renouvel|contract|contrat|expir|end date|echeance/,'When does the current contract end?','Quand se termine le contrat actuel ?'],
+['Infrastructure','Infrastructure',/server|serveur|cloud|azure|aws|network|reseau|laptop|ordinateur|device|microsoft|m365|google workspace|on.?prem/,'What does your current stack look like?','À quoi ressemble votre environnement actuel ?'],
+['Security and compliance','Sécurité et conformité',/security|securite|gdpr|rgpd|\biso\b|soc ?2|complian|conformite|\bmfa\b|\bsso\b|audit/,'Any security or compliance rules we need to meet?','Y a-t-il des règles de sécurité ou de conformité à respecter ?'],
+['Procurement','Achats',/procurement|achats|purchase order|bon de commande|\bpo\b|budget|finance|invoice|facture/,'Who raises the purchase order on your side?','Qui émet le bon de commande chez vous ?'],
+['Roll-out plan','Plan de déploiement',/roll.?out|deploy|deploi|migrat|onboard|pilot|go.?live|mise en service/,'Pilot first, or everyone at once?','Pilote d’abord, ou tout le monde en même temps ?'],
+['Support and SLA','Support et SLA',/\bsla\b|support|response time|delai de reponse|helpdesk|assistance/,'What response time does your team expect from support?','Quel délai de réponse attendez-vous du support ?'],
+['Expansion','Extension',/upsell|expand|additional|supplementaire|new (team|office)|nouveaux (bureaux|collaborateurs)|more seats|plus de licences/,'Are any teams or offices joining in the next six months?','Des équipes ou des bureaux arrivent-ils dans les six prochains mois ?']]}};
+const ORDER=['note','act','risk','win','q','tech'];
+const RX={risk:/\b(cancel\w*|churn|unhappy|angry|frustrat\w*|competitor\w*|leav(e|ing)|complain\w*|terminat\w*|not happy|disappoint\w*|outage|escalat\w*|too expensive|threat\w*|annul\w*|resili\w*|mecontent\w*|furieux|concurren\w*|plainte|pas content|decu\w*|trop cher|menace\w*|escalad\w*|panne)\b/,
+act:/\b(i will|i'll|we will|we'll|send|follow[ -]?up|call (him|her|them|back)|schedule|book|share|prepare|remind|je vais|on va|nous allons|envoyer|j'envoie|rappeler|relancer|planifier|programmer|preparer|partager|transmettre|verifier)\b/,
+win:/\b(agreed|confirmed|approved|signed|happy with|go ahead|yes to|accepted|d'accord|accepte\w*|valide\w*|confirme\w*|signe\w*|ok pour)\b/,
+q:/\?\s*$/,
+tech:/\b(error|erreur|bug|api|version|logs?|server|serveur|timeout|sso|integration|endpoint|[45]\d\d|staging|production)\b/};
+const SLASH={todo:'act',a:'act',action:'act',afaire:'act',risk:'risk',r:'risk',risque:'risk',win:'win',w:'win',accord:'win',q:'q',question:'q',tech:'tech',t:'tech',note:'note',n:'note'};
+function classify(raw){let text=raw.trim(),tag=null;const m=text.match(/^\/(\w+)\s*/);if(m&&SLASH[m[1].toLowerCase()]){tag=SLASH[m[1].toLowerCase()];text=text.slice(m[0].length)}const nt=norm(text);if(!tag)tag=['risk','act','win','q','tech'].find(k=>RX[k].test(nt))||'note';return{text,tag}}
+const POS=/\b(thank\w*|great|happy|good|perfect|agreed|appreciat\w*|excellent|works|solved|resolved|confirmed|approved|merci|parfait|super|content\w*|satisfait\w*|resolu\w*|fonctionne|d'accord|valide)\b/g;
+const NEG=/\b(problem\w*|issue\w*|unhappy|angry|bad|slow|cancel\w*|frustrat\w*|complain\w*|wrong|late|disappoint\w*|blocked|outage|expensive|threat\w*|escalat\w*|competitor|probleme\w*|souci\w*|mecontent\w*|lent\w*|annul\w*|plainte|retard\w*|decu\w*|bloque\w*|panne|cher|menace\w*|escalad\w*|concurren\w*)\b/g;
+function trace(c){let s=70;return c.lines.map(l=>{const n0=norm(l.text),p=(n0.match(POS)||[]).length,n=(n0.match(NEG)||[]).length;s+=p*6-n*7+(l.tag==='win'?4:0)-(l.tag==='risk'?4:0);s=Math.max(5,Math.min(98,s));return s})}
+const ENT=[['Email',/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,1],['Phone',/\+?\d[\d ().-]{7,}\d/g,1],['Reference',/\b[A-Z]{2,5}-\d{3,}\b|#\d{4,}\b|\brq_\w+/g],['Amount',/[€$£]\s?\d[\d,. ]*\d(?:\s?[kKmM]\b)?|\b\d[\d,.]*\s?(?:€|EUR|USD|PLN|GBP)\b|\b\d+\s?(?:cents?|centimes?)\b/g],['Version',/\bv\d+(?:\.\d+){1,3}\b/g],['Endpoint',/\/v\d\/[\w/-]+/g]];
+const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'],JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+function findDates(text,base){const out=[],x=norm(text),b=new Date(base);b.setHours(12,0,0,0);const add=(raw,d)=>out.push({raw,d});const off=n=>{const d=new Date(b);d.setDate(d.getDate()+n);return d};let m;
+if(/\b(today|eod|aujourd'hui|ce soir)\b/.test(x))add(m=x.match(/\b(today|eod|aujourd'hui|ce soir)\b/)[0],off(0));
+if(/\bapres-demain\b/.test(x))add('après-demain',off(2));else if(/\b(tomorrow|demain)\b/.test(x))add(x.match(/\b(tomorrow|demain)\b/)[0],off(1));
+const r1=/\b(next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(\s+prochain)?\b/g;while(m=r1.exec(x)){const i=DAYS.indexOf(m[2])>-1?DAYS.indexOf(m[2]):JOURS.indexOf(m[2]);let diff=(i-b.getDay()+7)%7||7;if((m[1]||m[3])&&diff<3)diff+=7;add(m[0],off(diff))}
+const r2=/\b(?:in|dans)\s+(\d+)\s+(?:days?|jours?)\b/g;while(m=r2.exec(x))add(m[0],off(+m[1]));
+if(/\b(next week|semaine prochaine)\b/.test(x))add(x.match(/\b(next week|semaine prochaine)\b/)[0],off((8-b.getDay())%7||7));
+if(/\b(end of (the )?month|fin du mois|fin de mois)\b/.test(x))add(x.match(/\b(end of (the )?month|fin du mois|fin de mois)\b/)[0],new Date(b.getFullYear(),b.getMonth()+1,0,12));
+const r3=/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g;while(m=r3.exec(x)){const dd=+m[1],mm=+m[2];if(dd<1||dd>31||mm<1||mm>12)continue;let y=m[3]?+m[3]:b.getFullYear();if(y<100)y+=2000;let d=new Date(y,mm-1,dd,12);if(!m[3]&&d<b)d=new Date(y+1,mm-1,dd,12);add(m[0],d)}
+return out}
+const fD=(d,l)=>d.toLocaleDateString((l||S.ui)==='fr'?'fr-FR':'en-GB',{weekday:'short',day:'numeric',month:'short'});
+const el=c=>c.acc+(c.run?Date.now()-c.since:0);
+const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':'+p(m):p(m))+':'+p(x)};
+const coverage=(c,l)=>{const L=l||S.ui,all=norm(c.lines.map(x=>x.text).join('\n'));const items=ROLES[c.role].cov.map(([en,fr,re,qe,qf])=>({n:L==='fr'?fr:en,q:L==='fr'?qf:qe,ok:re.test(all)}));return{items,ok:items.filter(i=>i.ok).length,miss:items.filter(i=>!i.ok)}};
+const nextDate=c=>{const today=new Date();today.setHours(0,0,0,0);return c.lines.filter(l=>['act','win','q'].includes(l.tag)).flatMap(l=>findDates(l.text,c.start)).filter(d=>d.d>=today).sort((a,b)=>a.d-b.d)[0]};
+const uid=()=>'c'+Math.random().toString(36).slice(2,8);
+
+function sample(){const now=Date.now();const mk=(id,role,client,company,ref,email,status,min,lines)=>({id,role,client,company,ref,email,status,acc:min*60000,run:status==='live',since:now,start:now-min*60000-(status==='done'?5400000:status==='hold'?1500000:0),lines:lines.map(([t,x,done])=>{const k=classify(x);return{t,text:k.text,tag:k.tag,done:!!done}})});
+return{active:'c1',sample:true,ui:'en',lang:'en',tone:'friendly',sl:'en',calls:[
+mk('c1','am','Léa Fontaine','Nordwind Logistique','CS-48213','lea.fontaine@nordwind.example','live',11,[[15,'Renouvellement du contrat à la fin du mois, 42 véhicules sur le compte aujourd’hui'],[70,'Objectif principal : réduire le temps passé sur les factures carburant, la compta y passe 2 jours par mois'],[130,'Mécontente des factures en retard en octobre, a dû nous relancer deux fois'],[190,'A reçu une offre d’un concurrent à 2 centimes de moins par litre'],[260,'La décision revient à Paul Henrion (DAF), Léa monte le comparatif'],[400,'D’accord pour une démo de 30 min du portail de facturation électronique'],[470,'/afaire Envoyer le devis révisé avec la facturation électronique avant vendredi'],[530,'/afaire Planifier la démo avec Paul Henrion mardi prochain'],[590,'Peut-on ajouter 6 utilitaires électriques avec cartes de recharge ?']]),
+mk('c2','tam','Marc Dubois','Helix Pay','INC-20931','marc.dubois@helixpay.example','hold',9,[[20,'Payments API returns 504 timeout since release v3.2.1 on Monday'],[80,'Production only, staging works fine, about 1,200 merchants affected'],[150,'Fails after 30s on /v2/settlements, request ID rq_88f2a1'],[230,'Workaround for now: they retry manually every evening'],[300,'Customer threatened to escalate to their CTO if not fixed this week'],[360,'/todo Escalate to L3 engineering with logs and the request ID'],[420,'/todo Send a status update every 4 hours until fixed, first one tomorrow'],[480,'Confirmed Marc owns it on their side, mobile +32 470 12 34 56']]),
+mk('c3','itam','Sofia Mertens','Brightline Studio','REQ-7781','s.mertens@brightline.example','done',14,[[25,'120 Microsoft 365 seats, only 96 active'],[95,'Contract expires 31/01, auto-renew is on'],[170,'Need SSO with MFA before their ISO 27001 audit in Q1'],[250,'Procurement needs a purchase order before renewal'],[330,'Two new offices opening in spring, about 40 more seats'],[420,'Agreed to pilot the security bundle with 20 users'],[500,'/todo Share right-sizing proposal: 100 seats plus 40 for the new offices',1]])]}}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.calls)||!S.calls.length)S=sample();
+S.ui=S.ui||'en';S.lang=S.lang||S.ui;S.tone=S.tone||'friendly';S.sl=S.sl||'en';
+S.calls.forEach(c=>{if(c.run)c.since=Date.now()});
+let force='',askI=0,undo=null;
+const cur=()=>S.calls.find(c=>c.id===S.active)||S.calls[0];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$('#saved').textContent=t('savedAt')+' '+new Date().toLocaleTimeString(S.ui==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){$('#saved').textContent=t('notSaved')}}
+let tt;function toast(msg,undoFn){$('#tMsg').textContent=msg;undo=undoFn||null;$('#tUndo').hidden=!undoFn;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true;undo=null},undoFn?6000:2600)}
+async function copy(text,label){try{await navigator.clipboard.writeText(text);toast(label+' '+t('copied'))}catch(e){toast(t('copyBlocked'))}}
+
+function applyUI(){document.documentElement.lang=S.ui;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));document.querySelectorAll('#ui button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ui===S.ui));all();spell();preview()}
+function hi(x){let h=esc(x);h=h.replace(ENT[0][1],'<b class="pii">$&</b>').replace(ENT[1][1],'<b class="pii">$&</b>').replace(ENT[2][1],'<b>$&</b>').replace(ENT[3][1],'<b>$&</b>');return h}
+function renderRail(){$('#calls').innerHTML=S.calls.map(c=>{const h=trace(c).at(-1)??70,nd=c.status!=='done'?nextDate(c):null;return `<button class="call st-${c.status} ${c.id===S.active?'on':''}" data-id="${esc(c.id)}"><span class="dot"></span><span class="cn pii">${esc(c.client||t('newContact'))}</span><span class="ct num" data-t2="${esc(c.id)}">${fmt(el(c))}</span><span class="cc">${esc(c.company||t('noCompany'))}</span><span class="cr">${ROLES[c.role].s}</span>${nd?`<span class="nx">${esc(t('next'))}${S.ui==='fr'?' : ':': '}${esc(fD(nd.d))}</span>`:''}<span class="hb"><i style="width:${h}%"></i></span></button>`}).join('');$('#sampleNote').hidden=!S.sample}
+function renderHead(){const c=cur();$('#fClient').value=c.client||'';$('#fCompany').value=c.company||'';$('#fRef').value=c.ref||'';$('#fEmail').value=c.email||'';document.querySelectorAll('#roles button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===c.role));$('#quick').innerHTML=`<span>${esc(t('quick'))}</span>`+ROLES[c.role].quick[S.ui].map(q=>`<button type="button" data-qk="${esc(q)}">${esc(q.replace(/^\/\w+\s*/,''))}</button>`).join('');tick()}
+function renderFeed(){const c=cur();$('#feed').innerHTML=c.lines.length?c.lines.map((l,i)=>`<li class="ln t-${l.tag}" id="l${i}"><span class="lt num">${fmt(l.t*1000)}</span><button class="tg" type="button" data-i="${i}" title="${esc(t('changeTag'))}">${esc(t('tag_'+l.tag))}</button><span class="lx" data-e="${i}" title="${esc(t('editHint'))}">${hi(l.text)}</span><button class="del" type="button" data-del="${i}" aria-label="${esc(t('delLine'))}">×</button></li>`).join(''):`<li class="empty">${esc(t('empty'))}</li>`;const f=$('#feed');f.scrollTop=f.scrollHeight}
+function renderIntel(){const c=cur(),cv=coverage(c);$('#covN').textContent=cv.ok+'/'+cv.items.length;$('#segs').innerHTML=cv.items.map(i=>`<i class="${i.ok?'ok':''}" title="${esc(i.n)}"></i>`).join('');
+const miss=cv.miss;$('#ask').innerHTML=miss.length?`<span>${esc(t('askNext'))}${S.ui==='fr'?' : ':': '}${esc(miss[askI%miss.length].n.toLowerCase())}</span><p>${esc(miss[askI%miss.length].q)}</p><div class="row">${miss.length>1?`<button class="btn" type="button" id="askNext">${esc(t('another'))}</button>`:''}<button class="btn" type="button" id="askCopy">${esc(t('copy'))}</button></div>`:`<span>${esc(t('allCov'))}</span><p>${esc(t('allCovP'))}</p>`;
+$('#cv').innerHTML=cv.items.map(i=>`<li class="${i.ok?'ok':''}">${esc(i.n)}</li>`).join('');
+const acts=c.lines.map((l,i)=>({l,i})).filter(o=>o.l.tag==='act');$('#actN').textContent=acts.length?`${acts.filter(o=>o.l.done).length} ${t('of')} ${acts.length} ${t('doneW')}`:'';
+$('#acts').innerHTML=acts.length?acts.map(({l,i})=>{const d=findDates(l.text,c.start)[0];return `<li><label><input type="checkbox" data-done="${i}" ${l.done?'checked':''}><span class="${l.done?'dn':''}">${esc(l.text)}${d?`<span class="dchip">${esc(fD(d.d))}</span>`:''}</span></label></li>`}).join(''):`<li class="mt">${esc(t('actEmpty'))}</li>`;
+const all=c.lines.map(l=>l.text).join('\n');let h='';ENT.forEach(([n,re,p])=>{const v=[...new Set(all.match(re)||[])].map(s=>s.trim());if(v.length)h+=`<div class="gh">${esc(t('e_'+n))}</div><div class="chips">${v.map(x=>`<button class="chip ${p?'pii':''}" type="button" data-cp="${esc(x)}">${esc(x)}</button>`).join('')}</div>`});
+const ds=c.lines.flatMap(l=>findDates(l.text,c.start));if(ds.length)h+=`<div class="gh">${esc(t('e_Dates'))}</div><div class="chips">${ds.map(d=>`<button class="chip" type="button" data-cp="${esc(fD(d.d))}">${esc(d.raw)}, ${esc(fD(d.d))}</button>`).join('')}</div>`;
+$('#ents').innerHTML=h||`<p class="mt">${esc(t('entEmpty'))}</p>`;
+const rl=g=>{const a=c.lines.filter(l=>l.tag===g);return a.length?a.map(l=>`<li><span class="num">${fmt(l.t*1000)}</span>${esc(l.text)}</li>`).join(''):`<li class="mt" style="border:0;padding:0">${esc(t('none'))}</li>`};$('#risks').innerHTML=rl('risk');$('#wins').innerHTML=rl('win')}
+const svg=$('#rib');
+function draw(){const c=cur(),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const L=12,R=W<520?14:64,T=14,B=26,D=Math.max(el(c)/1000,(c.lines.at(-1)?.t||0)+30,90);const x=s=>L+(W-L-R)*Math.min(s,D)/D,y=v=>T+(H-T-B)*(1-v/100);const tr=trace(c);
+let p=`M${x(0)},${y(70)}`;c.lines.forEach((l,i)=>{p+=`H${x(l.t).toFixed(1)}V${y(tr[i]).toFixed(1)}`});p+=`H${x(D)}`;
+const steps=[30,60,120,300,600,900,1800,3600];const st=steps.find(s=>D/s<=(W<520?4:8))||3600;let ax='';for(let s=0;s<=D;s+=st){ax+=`<line x1="${x(s)}" x2="${x(s)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--ln)"/><text x="${x(s)}" y="${H-6}" text-anchor="${s===0?'start':'middle'}">${fmt(s*1000)}</text>`}
+const band=v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ln)" stroke-dasharray="3 4"/>`;
+const col={act:'var(--act)',risk:'var(--red)',win:'var(--win)',q:'var(--q)',tech:'var(--tech)'};
+const mk=c.lines.map((l,i)=>l.tag==='note'?'':`<circle data-i="${i}" cx="${x(l.t)}" cy="${y(tr[i])}" r="6" fill="${col[l.tag]}" stroke="var(--pan)" stroke-width="2.5" style="cursor:pointer"><title>${esc(t('tag_'+l.tag)+': '+l.text)}</title></circle>`).join('');
+const now=c.run?`<line x1="${x(el(c)/1000)}" x2="${x(el(c)/1000)}" y1="${T-6}" y2="${H-B}" stroke="var(--red)" stroke-width="2"/>`:'';
+const lab=W<520?'':`<text x="${W-4}" y="${y(75)+4}" text-anchor="end">${esc(t('strongL'))}</text><text x="${W-4}" y="${y(50)+4}" text-anchor="end">${esc(t('riskL'))}</text>`;
+svg.innerHTML=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--ln)"/>${band(75)}${band(50)}${lab}<path d="${p}V${H-B}H${L}Z" fill="var(--ink)" opacity=".07"/><path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>${ax}${now}${mk}`;
+const hv=tr.at(-1)??70;$('#hVal').textContent=hv;$('#hWord').textContent=t(hv>=75?'strong':hv>=55?'steady':'atRisk');$('#hWord').style.color=hv>=75?'var(--win)':hv>=55?'var(--ink)':'var(--red)'}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+function tick(){const c=cur();$('#tBig').textContent=fmt(el(c));$('#pauseBtn').textContent=t(c.status==='done'?'reopen':c.run?'pause':'resume');document.querySelectorAll('[data-t2]').forEach(s=>{const k=S.calls.find(o=>o.id===s.dataset.t2);if(k)s.textContent=fmt(el(k))})}
+function all(){renderRail();renderHead();renderFeed();renderIntel();draw();save()}
+function soft(){renderRail();renderIntel();draw();save()}
+function stop(c){if(c.run){c.acc+=Date.now()-c.since;c.run=false}}
+function toggle(){const c=cur();if(c.run){stop(c);c.status='hold'}else{S.calls.forEach(o=>{if(o!==c&&o.run){stop(o);o.status='hold'}});c.since=Date.now();c.run=true;c.status='live'}renderRail();tick();draw();save()}
+function newCall(){S.calls.forEach(o=>{if(o.run){stop(o);o.status='hold'}});const c={id:uid(),role:cur()?.role||'am',client:'',company:'',ref:'',email:'',status:'live',acc:0,run:true,since:Date.now(),start:Date.now(),lines:[]};S.calls.unshift(c);S.active=c.id;askI=0;all();$('#fClient').focus()}
+function select(id){S.active=id;askI=0;all()}
+function delCall(){const c=cur(),i=S.calls.indexOf(c);S.calls.splice(i,1);if(!S.calls.length)newCall();else{S.active=S.calls[0].id;all()}toast(t('callDel'),()=>{S.calls.splice(i,0,c);S.active=c.id;all()})}
+function md(c){return `# ${c.company||'Call'} | ${c.client||''}\n_Smart Notes by Walid_\n${ROLES[c.role].n[S.ui]}, ${c.ref||'-'}, ${fmt(el(c))}\n\n`+c.lines.map(l=>`- [${fmt(l.t*1000)}] ${t('tag_'+l.tag)}: ${l.text}${l.tag==='act'&&l.done?' ('+t('doneW')+')':''}`).join('\n')}
+const W8={en:{c:'Case',k:'Key points',a:'Actions',r:'Risks',w:'Commitments',q:'Open questions',n:'Next date',v:'Coverage',m:'missing',d:'done',st:{live:'in progress',hold:'on hold',done:'done'},ho:'Handoff',ct:'Contact',sta:'Status',open:'Still open',watch:'Watch out for',prom:'Already agreed',min:'min'},fr:{c:'Dossier',k:'Points clés',a:'Actions',r:'Risques',w:'Engagements',q:'Questions ouvertes',n:'Prochaine date',v:'Couverture',m:'manquant',d:'fait',st:{live:'en cours',hold:'en attente',done:'terminé'},ho:'Passation',ct:'Contact',sta:'Statut',open:'Reste à faire',watch:'Points de vigilance',prom:'Déjà convenu',min:'min'}};
+function recap(c,lg){const L=W8[lg],fr=lg==='fr',K=fr?' : ':': ';const day=new Date(c.start).toLocaleDateString(fr?'fr-FR':'en-GB',{day:'numeric',month:'short',year:'numeric'});const pick=g=>c.lines.filter(l=>l.tag===g);const o=[`${L.c}${K}${[c.ref,c.company,c.client].filter(Boolean).join(' | ')}`,`${ROLES[c.role].n[lg]}, ${Math.max(1,Math.round(el(c)/60000))} ${L.min}, ${day}`];
+const sec=(h,arr)=>{if(arr.length)o.push('',h+K.trimEnd(),...arr.map(x=>'- '+x))};sec(L.k,[...pick('note'),...pick('tech')].map(l=>l.text));sec(L.a,pick('act').map(l=>l.text+(l.done?` (${L.d})`:'')));sec(L.r,pick('risk').map(l=>l.text));sec(L.w,pick('win').map(l=>l.text));sec(L.q,pick('q').map(l=>l.text));
+const nd=nextDate(c);if(nd)o.push('',`${L.n}${K}${fD(nd.d,lg)}`);const cv=coverage(c,lg);o.push('',`${L.v}${K}${cv.ok}/${cv.items.length}`+(cv.miss.length?` (${L.m}${K}${cv.miss.map(i=>i.n).join(', ')})`:''));return o.join('\n')}
+function mail(c,lg,tone){const fr=lg==='fr',fo=tone==='formal';const full=(c.client||'').trim(),first=full.split(/\s+/)[0];const num=a=>a.map((x,i)=>`${i+1}. ${x}`).join('\n');const key=c.lines.filter(l=>['note','win','tech'].includes(l.tag)).map(l=>l.text).slice(0,6),acts=c.lines.filter(l=>l.tag==='act'&&!l.done).map(l=>l.text),qs=c.lines.filter(l=>l.tag==='q').map(l=>l.text);const o=[];
+if(fr){o.push(`Objet : Suite à notre échange${c.company?' | '+c.company:''}`,'',fo?`Bonjour${full?' '+full:''},`:`Bonjour${first?' '+first:''},`,'',fo?'Je vous remercie pour notre échange de ce jour. Vous trouverez ci-dessous un récapitulatif :':'Merci pour votre temps aujourd’hui. Voici un petit récapitulatif de notre échange :','',num(key));if(qs.length)o.push('','Je reviens vers vous au sujet de :','',num(qs));if(acts.length)o.push('','Prochaines étapes :','',num(acts));o.push('',fo?'Je reste à votre disposition pour toute question complémentaire.':'Si un point manque ou doit être corrigé, répondez simplement à cet e-mail.','',fo?'Bien cordialement,':'Belle journée,')}
+else{o.push(`Subject: Follow-up on today's call${c.company?' | '+c.company:''}`,'',fo?(full?`Dear ${full},`:'Hello,'):`Hi${first?' '+first:''},`,'',fo?'Thank you for your time today. Please find below a summary of our conversation:':'Thanks for your time today. Here is a quick recap of what we covered:','',num(key));if(qs.length)o.push('','I will come back to you on:','',num(qs));if(acts.length)o.push('','Next steps:','',num(acts));o.push('',fo?'Please do not hesitate to contact me if you have any further questions.':'If anything is missing or not quite right, just reply to this email.','',fo?'Kind regards,':'Best regards,')}
+return o.join('\n')}
+function handoff(c,lg){const L=W8[lg],K=lg==='fr'?' : ':': ';const pick=g=>c.lines.filter(l=>l.tag===g);const o=[`${L.ho}${K}${[c.company,c.ref].filter(Boolean).join(' | ')}`,`${L.ct}${K}${[c.client,c.email].filter(Boolean).join(', ')}`,`${L.sta}${K}${L.st[c.status]}, ${Math.max(1,Math.round(el(c)/60000))} ${L.min}`];const sec=(h,arr)=>{if(arr.length)o.push('',h+K.trimEnd(),...arr.map(x=>'- '+x))};sec(L.open,[...pick('act').filter(l=>!l.done),...pick('q')].map(l=>l.text));sec(L.watch,pick('risk').map(l=>l.text));sec(L.prom,pick('win').map(l=>l.text));const nd=nextDate(c);if(nd)o.push('',`${L.n}${K}${fD(nd.d,lg)}`);return o.join('\n')}
+function fillWrap(){const c=cur();$('#wNote').value=recap(c,S.lang);$('#wMail').value=mail(c,S.lang,S.tone);$('#wHand').value=handoff(c,S.lang);document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.lang));document.querySelectorAll('#tone button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tone===S.tone));const cv=coverage(c);$('#wMeta').textContent=t('meta')(c.lines.length,c.lines.filter(l=>l.tag==='act').length,cv.ok,cv.items.length)}
+function openWrap(){fillWrap();$('#wrap').hidden=false;$('#wNote').focus()}
+const NATO=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];
+const FRA=['Anatole','Berthe','Célestin','Désiré','Eugène','François','Gaston','Henri','Irma','Joseph','Kléber','Louis','Marcel','Nicolas','Oscar','Pierre','Quintal','Raoul','Suzanne','Thérèse','Ursule','Victor','William','Xavier','Yvonne','Zoé'];
+const ACC={'é':['acute','accent aigu'],'è':['grave','accent grave'],'ê':['circumflex','circonflexe'],'ë':['diaeresis','tréma'],'à':['grave','accent grave'],'â':['circumflex','circonflexe'],'î':['circumflex','circonflexe'],'ï':['diaeresis','tréma'],'ô':['circumflex','circonflexe'],'ù':['grave','accent grave'],'û':['circumflex','circonflexe'],'ü':['diaeresis','tréma'],'ç':['cedilla','cédille']};
+const SYM={'@':['at','arobase'],'.':['dot','point'],'-':['dash','tiret'],'_':['underscore','tiret bas'],"'":['apostrophe','apostrophe']};
+const PIT={lefebvre:['Lefebvre, Lefèvre or Lefébure','Lefebvre, Lefèvre ou Lefébure'],lefevre:['Lefèvre, Lefebvre or Lefébure','Lefèvre, Lefebvre ou Lefébure'],mathieu:['Mathieu or Matthieu','Mathieu ou Matthieu'],matthieu:['Matthieu or Mathieu','Matthieu ou Mathieu'],thibault:['Thibault, Thibaut or Thibaud','Thibault, Thibaut ou Thibaud'],thibaut:['Thibaut, Thibault or Thibaud','Thibaut, Thibault ou Thibaud'],michele:['Michèle or Michelle','Michèle ou Michelle'],michelle:['Michelle or Michèle','Michelle ou Michèle'],philippe:['Philippe: one l, two p','Philippe : un l, deux p'],gael:['Gaël, or Gaëlle for a woman','Gaël, ou Gaëlle pour une femme'],laurence:['Laurence can be a man or a woman','Laurence peut être un homme ou une femme'],dominique:['Dominique can be a man or a woman','Dominique peut être un homme ou une femme'],claude:['Claude can be a man or a woman','Claude peut être un homme ou une femme'],camille:['Camille can be a man or a woman','Camille peut être un homme ou une femme'],francois:['François, or Françoise for a woman','François, ou Françoise pour une femme'],rene:['René, or Renée for a woman','René, ou Renée pour une femme'],frederic:['Frédéric, or Frédérique for a woman','Frédéric, ou Frédérique pour une femme'],lea:['Léa or Leah','Léa ou Leah'],noel:['Noël, or Noëlle for a woman','Noël, ou Noëlle pour une femme'],jeremie:['Jérémie or Jérémy','Jérémie ou Jérémy'],sebastien:['Sébastien: accent on the first e','Sébastien : accent sur le premier e'],fontaine:['Fontaine or Lafontaine','Fontaine ou Lafontaine']};
+function spell(){const v=$('#sIn').value,fr=S.sl==='fr';document.querySelectorAll('#sl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sl===S.sl));
+$('#sOut').innerHTML=[...v].slice(0,64).map(ch=>{const lo=ch.toLowerCase(),base=norm(lo);let w;if(ch===' ')return `<span class="sp gap"><b>&nbsp;</b><i>${esc(fr?'espace':'space')}</i></span>`;if(/^[a-z]$/.test(base)){w=(fr?FRA:NATO)[base.charCodeAt(0)-97];if(ACC[lo])w+=', '+ACC[lo][fr?1:0]}else w=SYM[ch]?SYM[ch][fr?1:0]:ch;return `<span class="sp"><b>${esc(ch)}</b><i>${esc(w)}</i></span>`}).join('');
+const hits=norm(v).split(/[^a-z]+/).map(w=>PIT[w]).filter(Boolean).map(p=>p[S.ui==='fr'?1:0]);$('#sPit').textContent=hits.length?t('pit')+[...new Set(hits)].join('. ')+'.':''}
+function preview(){const v=$('#inp').value.trim();if(!v){$('#pv').textContent=t('pv0');return}const k=classify(v),tag=force||k.tag,c=cur();const bits=[];ENT.forEach(([n,re])=>{const m=k.text.match(re);if(m)bits.push(t('e_'+n).toLowerCase()+' '+m[0])});findDates(k.text,c.start).forEach(d=>bits.push(d.raw+' = '+fD(d.d)));$('#pv').innerHTML=`${esc(t('pvWill'))} <b class="num">${fmt(el(c))}</b> ${esc(t('pvAs'))} <b>${esc(t('tag_'+tag))}</b>${bits.length?', '+esc(t('pvFound'))+' '+esc(bits.join(', ')):''}`}
+function setForce(f){force=f;document.querySelectorAll('#qt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f));preview()}
+
+$('#cmp').addEventListener('submit',e=>{e.preventDefault();const v=$('#inp').value.trim();if(!v)return;const c=cur(),k=classify(v);if(!k.text)return;c.lines.push({t:Math.floor(el(c)/1000),text:k.text,tag:force||k.tag,done:false});$('#inp').value='';setForce('');renderFeed();soft()});
+$('#inp').addEventListener('input',preview);
+$('#qt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setForce(b.dataset.f);$('#inp').focus()});
+$('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-qk]');if(!b)return;$('#inp').value=b.dataset.qk;preview();$('#inp').focus()});
+$('#feed').addEventListener('click',e=>{const c=cur(),tg=e.target.closest('.tg'),d=e.target.closest('[data-del]'),lx=e.target.closest('.lx');if(tg){const l=c.lines[+tg.dataset.i];l.tag=ORDER[(ORDER.indexOf(l.tag)+1)%ORDER.length];renderFeed();soft()}if(d){const i=+d.dataset.del,l=c.lines.splice(i,1)[0];renderFeed();soft();toast(t('lineDel'),()=>{c.lines.splice(i,0,l);renderFeed();soft()})}if(lx&&!lx.isContentEditable){lx.textContent=c.lines[+lx.dataset.e].text;try{lx.contentEditable='plaintext-only'}catch(err){lx.contentEditable='true'}if(!lx.isContentEditable)lx.contentEditable='true';lx.focus();const r=document.createRange();r.selectNodeContents(lx);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}});
+$('#feed').addEventListener('keydown',e=>{const lx=e.target.closest('.lx');if(!lx)return;if(e.key==='Enter'){e.preventDefault();lx.blur()}if(e.key==='Escape'){lx.dataset.cancel='1';lx.blur()}});
+$('#feed').addEventListener('focusout',e=>{const lx=e.target.closest('.lx');if(!lx)return;const c=cur(),l=c.lines[+lx.dataset.e];if(l&&!lx.dataset.cancel){const v=lx.textContent.trim();if(v)l.text=v}renderFeed();soft()});
+$('#calls').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)select(b.dataset.id)});
+['Client','Company','Ref','Email'].forEach(f=>$('#f'+f).addEventListener('input',e=>{cur()[f.toLowerCase()]=e.target.value;renderRail();save()}));
+$('#roles').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;cur().role=b.dataset.r;askI=0;all()});
+$('#ui').addEventListener('click',e=>{const b=e.target.closest('[data-ui]');if(!b)return;S.ui=S.lang=b.dataset.ui;applyUI()});
+$('#pauseBtn').addEventListener('click',toggle);
+$('#newBtn').addEventListener('click',newCall);
+$('#wrapBtn').addEventListener('click',openWrap);
+$('#privBtn').addEventListener('click',e=>{const on=document.body.classList.toggle('priv');e.currentTarget.setAttribute('aria-pressed',on)});
+$('#clearSample').addEventListener('click',()=>{const old=JSON.stringify(S);S={active:null,sample:false,ui:S.ui,lang:S.lang,tone:S.tone,sl:S.sl,calls:[]};newCall();toast(t('sampleCleared'),()=>{S=JSON.parse(old);S.calls.forEach(c=>{if(c.run)c.since=Date.now()});all()})});
+$('#bkCopy').addEventListener('click',()=>copy(JSON.stringify(S),t('backup')));
+$('#bkOpen').addEventListener('click',()=>{$('#bkErr').textContent='';$('#bkTxt').value='';$('#bk').hidden=false;$('#bkTxt').focus()});
+$('#bkGo').addEventListener('click',()=>{try{const n=JSON.parse($('#bkTxt').value);if(!n||!Array.isArray(n.calls)||!n.calls.length)throw 0;S=n;S.ui=S.ui||'en';S.lang=S.lang||S.ui;S.tone=S.tone||'friendly';S.sl=S.sl||'en';S.calls.forEach(c=>{if(c.run)c.since=Date.now()});$('#bk').hidden=true;applyUI();toast(t('restored'))}catch(err){$('#bkErr').textContent=t('bkBad')}});
+$('#bk').addEventListener('click',e=>{if(e.target.id==='bk'||e.target.closest('[data-close]'))$('#bk').hidden=true});
+$('#ask').addEventListener('click',e=>{if(e.target.id==='askNext'){askI++;renderIntel()}if(e.target.id==='askCopy')copy($('#ask p').textContent,t('question'))});
+$('#acts').addEventListener('change',e=>{const i=e.target.dataset.done;if(i==null)return;cur().lines[+i].done=e.target.checked;renderIntel();renderRail();save()});
+$('#ents').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b)copy(b.dataset.cp,b.dataset.cp)});
+const flash=i=>{const li=$('#l'+i);if(li){li.scrollIntoView({block:'center',behavior:'smooth'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),1400)}};
+svg.addEventListener('click',e=>{const m=e.target.closest('[data-i]');if(m)flash(m.dataset.i)});
+$('#sIn').addEventListener('input',spell);
+$('#sl').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(!b)return;S.sl=b.dataset.sl;spell();save()});
+$('#lang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.lang=b.dataset.l;fillWrap();save()});
+$('#tone').addEventListener('click',e=>{const b=e.target.closest('[data-tone]');if(!b)return;S.tone=b.dataset.tone;fillWrap();save()});
+$('#wrap').addEventListener('click',e=>{if(e.target.id==='wrap'||e.target.closest('[data-close]'))$('#wrap').hidden=true;const cp=e.target.closest('[data-copy]');if(cp)copy($('#'+cp.dataset.copy).value,cp.textContent.replace(/^(Copy|Copier)\s+(la |l’)?/,''))});
+$('#mdBtn').addEventListener('click',()=>copy(md(cur()),'Markdown'));
+$('#doneBtn').addEventListener('click',()=>{const c=cur();stop(c);c.status='done';$('#wrap').hidden=true;all();toast(t('callDone'))});
+$('#tUndo').addEventListener('click',()=>{if(undo){const f=undo;undo=null;f()}$('#toast').hidden=true});
+let pal=[],pi=0;
+function cmds(){const c=cur();return[[t('c_new'),newCall],[t('c_wrap'),openWrap],[t(c.run?'c_pause':'c_resume'),toggle],[t('c_lang'),()=>{S.ui=S.lang=S.ui==='fr'?'en':'fr';applyUI()}],[t('c_priv'),()=>$('#privBtn').click()],[t('c_md'),()=>copy(md(c),'Markdown')],...Object.keys(ROLES).map(r=>[t('c_role')+' '+ROLES[r].n[S.ui],()=>{c.role=r;all()}]),...S.calls.filter(o=>o!==c).map(o=>[t('c_open')+': '+(o.client||t('newContact'))+(o.company?', '+o.company:''),()=>select(o.id)]),[t('c_bk'),()=>$('#bkCopy').click()],[t('c_rs'),()=>$('#bkOpen').click()],[t('c_del'),delCall],...(S.sample?[[t('c_clear'),()=>$('#clearSample').click()]]:[])]}
+function palRender(){const q=norm($('#palIn').value.trim());pal=cmds().filter(([n])=>norm(n).includes(q)).map(([n,f])=>[n,f,'']);if(q.length>1)S.calls.forEach(c=>c.lines.forEach((l,i)=>{if(norm(l.text).includes(q)&&pal.length<14)pal.push([l.text,()=>{select(c.id);setTimeout(()=>flash(i),50)},t('c_hit')+' '+(c.company||c.client||t('newContact'))+', '+fmt(l.t*1000)])}));pi=Math.min(pi,Math.max(0,pal.length-1));$('#palList').innerHTML=pal.length?pal.map(([n,,s],i)=>`<li class="${i===pi?'on':''}" data-p="${i}">${esc(n)}${s?`<small>${esc(s)}</small>`:''}</li>`).join(''):`<li>${esc(t('noMatch'))}</li>`}
+function palOpen(){$('#palOv').hidden=false;$('#palIn').value='';pi=0;palRender();$('#palIn').focus()}
+function palRun(i){const p=pal[i];$('#palOv').hidden=true;if(p)p[1]()}
+$('#kBtn').addEventListener('click',palOpen);
+$('#palIn').addEventListener('input',()=>{pi=0;palRender()});
+$('#palIn').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){pi=Math.min(pi+1,pal.length-1);palRender();e.preventDefault()}if(e.key==='ArrowUp'){pi=Math.max(pi-1,0);palRender();e.preventDefault()}if(e.key==='Enter')palRun(pi)});
+$('#palList').addEventListener('click',e=>{const li=e.target.closest('[data-p]');if(li)palRun(+li.dataset.p)});
+$('#palOv').addEventListener('click',e=>{if(e.target.id==='palOv')$('#palOv').hidden=true});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palOpen();return}if(e.key==='Escape'){$('#palOv').hidden=true;$('#wrap').hidden=true;$('#bk').hidden=true}if(e.altKey&&!e.ctrlKey&&!e.metaKey){const dg=e.code.match(/^Digit([1-6])$/);if(dg){e.preventDefault();setForce(['','act','risk','win','q','tech'][+dg[1]-1]);$('#inp').focus()}else if(e.code==='KeyN'){e.preventDefault();newCall()}else if(e.code==='KeyP'){e.preventDefault();toggle()}else if(e.code==='KeyW'){e.preventDefault();openWrap()}}});
+let n=0;setInterval(()=>{tick();if(++n%3===0&&cur().run)draw()},1000);
+applyUI();
+}
+</script>
+</body>
+</html>
